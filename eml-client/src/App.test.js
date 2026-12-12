@@ -185,6 +185,62 @@ it("updates unread counts and hides tags with no matching messages", async () =>
     .toHaveLength(2)
 })
 
+it("keeps the selected row mounted while its list refresh is pending", async () => {
+  let resolveRefresh
+  let inboxCalls = 0
+  api.listEml.mockImplementation((query) => {
+    if (query === inboxQuery && ++inboxCalls === 2) {
+      return new Promise((resolve) => {
+        resolveRefresh = resolve
+      })
+    }
+    return Promise.resolve([
+      {
+        Ok: message,
+      },
+    ])
+  })
+
+  render(App)
+
+  const row = (await screen.findByText("Project update")).closest("a")
+  const scrollContainer = row.closest(".scroll")
+  scrollContainer.scrollTop = 42
+  row.focus()
+  await fireEvent.click(row)
+
+  await waitFor(() => expect(inboxCalls)
+    .toBe(2))
+  expect(within(scrollContainer)
+    .getByText("Project update")
+    .closest("a"))
+    .toBe(
+      row,
+    )
+  expect(document.activeElement)
+    .toBe(row)
+  expect(scrollContainer.scrollTop)
+    .toBe(42)
+
+  resolveRefresh([
+    {
+      Ok: {
+        ...message,
+        subject: "Updated project",
+      },
+    },
+  ])
+  expect(await screen.findByText("Updated project"))
+    .toBeTruthy()
+  expect(screen.getByText("Updated project")
+    .closest("a"))
+    .toBe(row)
+  expect(document.activeElement)
+    .toBe(row)
+  expect(scrollContainer.scrollTop)
+    .toBe(42)
+})
+
 it("selects a tag query and lets the user enter a search query", async () => {
   render(App)
 

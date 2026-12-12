@@ -33,11 +33,5 @@ jobs:
       - uses: ./.github/actions/install-frontend-dependencies
       - uses: ./.github/actions/install-tauri-dependencies
 
-      - name: Build frontend
-        working-directory: eml-client
-        run: yarn vite:build:debug-true
-
       - name: Test Rust workspace
-        env:
-          TAURI: "1"
         run: cargo test

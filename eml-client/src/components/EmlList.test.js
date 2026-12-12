@@ -6,6 +6,9 @@ import {
   within,
 } from "@testing-library/svelte"
 import {
+  tick,
+} from "svelte"
+import {
   beforeEach,
   describe,
   expect,
@@ -165,5 +168,54 @@ describe("message list", () => {
         ["listEml", "tag:sent"],
       ])
     /* eslint-enable array-bracket-newline, array-element-newline */
+  })
+
+  it("ignores an older response after a newer refresh", async () => {
+    let resolveOlder
+    api.listEml
+      .mockImplementationOnce(
+        () => new Promise((resolve) => {
+          resolveOlder = resolve
+        }),
+      )
+      .mockResolvedValueOnce([
+        {
+          Ok: message({
+            subject: "Latest result",
+          }),
+        },
+      ])
+
+    const {
+      rerender,
+    } = render(EmlList, {
+      props: {
+        query: "tag:inbox",
+        refresh: 0,
+      },
+    })
+
+    await waitFor(() => expect(api.listEml)
+      .toHaveBeenCalledTimes(1))
+    await rerender({
+      refresh: 1,
+    })
+    expect(await screen.findByText("Latest result"))
+      .toBeTruthy()
+    resolveOlder([
+      {
+        Ok: message({
+          subject: "Outdated result",
+        }),
+      },
+    ])
+    await Promise.resolve()
+    await tick()
+    expect(screen.queryByText("Outdated result"))
+      .toBeNull()
+    expect(screen.getByText("Latest result"))
+      .toBeTruthy()
+    expect(api.listEml)
+      .toHaveBeenCalledTimes(2)
   })
 })

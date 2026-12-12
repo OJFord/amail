@@ -13,6 +13,7 @@
    * @property {any} [emlSelected]
    * @property {any} [hideTags]
    * @property {any} query
+   * @property {number} [refresh]
    */
 
   /** @type {Props} */
@@ -20,15 +21,23 @@
     emlSelected = $bindable(null),
     hideTags = new Set(),
     query,
+    refresh = 0,
     //
   } = $props()
 
   let emls = $state(null)
   $effect(() => {
+    void refresh
+    let active = true
     api.listEml(query)
       .then((emlList) => {
-        emls = emlList
+        if (active) {
+          emls = emlList
+        }
       })
+    return () => {
+      active = false
+    }
   })
 </script>
 

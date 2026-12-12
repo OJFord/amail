@@ -179,15 +179,14 @@
       </Row>
 
       <Row class="flex-fill mh-100 scroll">
-        {#key listRefresh}
-          <EmlList
-            query={querySelected}
-            bind:emlSelected
-            hideTags={new Set([
-              (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
-            ])}
-          />
-        {/key}
+        <EmlList
+          query={querySelected}
+          refresh={listRefresh}
+          bind:emlSelected
+          hideTags={new Set([
+            (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
+          ])}
+        />
       </Row>
     </Col>
 
