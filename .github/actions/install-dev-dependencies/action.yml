@@ -12,9 +12,7 @@ runs:
         sudo apt-get install -y \
           just
 
-    - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
-      with:
-        toolchain: stable
+    - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
 
     - name: Install tauri CLI
       shell: bash
