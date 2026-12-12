@@ -1,0 +1,63 @@
+name: test
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: eml-client/.node-version
+          cache: yarn
+          cache-dependency-path: eml-client/yarn.lock
+
+      - name: Install frontend dependencies
+        working-directory: eml-client
+        run: yarn install --frozen-lockfile
+
+      - name: Test frontend
+        working-directory: eml-client
+        run: yarn test
+
+  rust:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: eml-client/.node-version
+          cache: yarn
+          cache-dependency-path: eml-client/yarn.lock
+
+      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
+        with:
+          toolchain: stable
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libnotmuch-dev \
+            libwebkit2gtk-4.1-dev
+
+      - name: Install frontend dependencies
+        working-directory: eml-client
+        run: yarn install --frozen-lockfile
+
+      - name: Test Rust workspace
+        run: cargo test
