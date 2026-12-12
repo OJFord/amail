@@ -52,6 +52,10 @@ jobs:
         working-directory: eml-client
         run: yarn install --frozen-lockfile
 
+      - name: Test frontend
+        working-directory: eml-client
+        run: yarn test
+
       - name: Build Tauri app
         env:
           JUST_UNSTABLE: "1"
