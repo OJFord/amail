@@ -131,7 +131,7 @@
 
         <hr />
 
-        {#each tagQueries as tag}
+        {#each tagQueries as tag (tag)}
           {#await api.countMatches(tag.query) then totalCount}
             {#if totalCount > 0}
               {#await api.countMatches(`${tag.query} and tag:unread`) then unreadCount}
