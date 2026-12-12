@@ -33,6 +33,7 @@
   let specialQueries = $state([])
   let tagQueries = $state([])
   let querySelected = $state("tag:inbox and not tag:spam")
+  let listRefresh = $state(0)
 
   let newEmlModalOpen = $state(false)
 
@@ -90,7 +91,7 @@
     }
   }
 
-  const refreshQuery = () => (querySelected = new String(querySelected))
+  const refreshQuery = () => listRefresh++
 
   refreshTagList()
 
@@ -130,7 +131,7 @@
 
         <hr />
 
-        {#each tagQueries as tag}
+        {#each tagQueries as tag (tag)}
           {#await api.countMatches(tag.query) then totalCount}
             {#if totalCount > 0}
               {#await api.countMatches(`${tag.query} and tag:unread`) then unreadCount}
@@ -180,6 +181,7 @@
       <Row class="flex-fill mh-100 scroll">
         <EmlList
           query={querySelected}
+          refresh={listRefresh}
           bind:emlSelected
           hideTags={new Set([
             (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
