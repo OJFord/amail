@@ -35,6 +35,38 @@ describe("tag badges", () => {
     }
   })
 
+  it("does not offer removal of special tags", () => {
+    render(TagBadges, {
+      props: {
+        tags: [
+          "inbox",
+          "personal",
+          "sent",
+          "spam",
+          "unread",
+          "work",
+        ],
+        query: "id:message-1",
+      },
+    })
+
+    for (const tag of [
+      "inbox",
+      "unread",
+      "sent",
+      "spam",
+    ]) {
+      expect(screen.getByText(tag))
+        .toBeTruthy()
+      expect(
+        screen.queryByRole("button", {
+          name: `Remove tag ${tag}`,
+        }),
+      )
+        .toBeNull()
+    }
+  })
+
   it("does not offer removal without a message query", () => {
     render(TagBadges, {
       props: {

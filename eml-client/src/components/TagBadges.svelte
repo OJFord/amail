@@ -7,6 +7,9 @@
   } from "@sveltestrap/sveltestrap"
 
   import * as api from "../api.js"
+  import {
+    specialTags,
+  } from "../special-tags.js"
 
   let {
     tags,
@@ -36,11 +39,13 @@
       <Badge
         pill
         color=""
-        class={query != null ? "tag-badge-removable" : ""}
+        class={query != null && !specialTags.includes(tag)
+          ? "tag-badge-removable"
+          : ""}
         style={`background-color: ${rgbForTag(tag)};`}
       >
         {tag}
-        {#if query != null}
+        {#if query != null && !specialTags.includes(tag)}
           <button
             type="button"
             class="tag-remove"
