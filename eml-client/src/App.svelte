@@ -33,6 +33,7 @@
   let specialQueries = $state([])
   let tagQueries = $state([])
   let querySelected = $state("tag:inbox and not tag:spam")
+  let listRefresh = $state(0)
 
   let newEmlModalOpen = $state(false)
 
@@ -90,7 +91,7 @@
     }
   }
 
-  const refreshQuery = () => (querySelected = new String(querySelected))
+  const refreshQuery = () => listRefresh++
 
   refreshTagList()
 
@@ -178,13 +179,15 @@
       </Row>
 
       <Row class="flex-fill mh-100 scroll">
-        <EmlList
-          query={querySelected}
-          bind:emlSelected
-          hideTags={new Set([
-            (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
-          ])}
-        />
+        {#key listRefresh}
+          <EmlList
+            query={querySelected}
+            bind:emlSelected
+            hideTags={new Set([
+              (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
+            ])}
+          />
+        {/key}
       </Row>
     </Col>
 

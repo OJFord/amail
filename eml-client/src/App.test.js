@@ -105,7 +105,7 @@ it("selects a message, marks it read, and refreshes the list after archiving", a
         ["countMatches", workUnreadQuery],
         ["viewEml", "message-1"],
         ["rmTag", "id:message-1", "unread"],
-        ["listEml", new String(inboxQuery)],
+        ["listEml", inboxQuery],
         ["listTags"],
         ["listEml", "id:message-1"],
         ["countMatches", inboxUnreadQuery],
@@ -118,7 +118,7 @@ it("selects a message, marks it read, and refreshes the list after archiving", a
         ["countMatches", inboxUnreadQuery],
         ["countMatches", workQuery],
         ["countMatches", workUnreadQuery],
-        ["listEml", new String(inboxQuery)],
+        ["listEml", inboxQuery],
         ["countMatches", workUnreadQuery],
       ])
   })
