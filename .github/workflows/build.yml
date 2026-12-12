@@ -18,39 +18,9 @@ jobs:
         with:
           submodules: recursive
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: eml-client/.node-version
-          cache: yarn
-          cache-dependency-path: eml-client/yarn.lock
-
-      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
-        with:
-          toolchain: stable
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            just \
-            libnotmuch-dev
-          # Tauri Linux prerequisites from https://v2.tauri.app/start/prerequisites/#linux
-          sudo apt-get install -y \
-            build-essential \
-            curl \
-            file \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libssl-dev \
-            libwebkit2gtk-4.1-dev \
-            wget
-
-      - name: Install tauri CLI
-        run: cargo install tauri-cli --locked --version '^2.0.0'
-
-      - name: Install frontend dependencies
-        working-directory: eml-client
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/install-dev-dependencies
+      - uses: ./.github/actions/install-frontend-dependencies
+      - uses: ./.github/actions/install-tauri-dependencies
 
       - name: Build Tauri app
         env:

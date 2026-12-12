@@ -16,15 +16,7 @@ jobs:
         with:
           submodules: recursive
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: eml-client/.node-version
-          cache: yarn
-          cache-dependency-path: eml-client/yarn.lock
-
-      - name: Install frontend dependencies
-        working-directory: eml-client
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/install-frontend-dependencies
 
       - name: Test frontend
         working-directory: eml-client
@@ -38,26 +30,8 @@ jobs:
         with:
           submodules: recursive
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: eml-client/.node-version
-          cache: yarn
-          cache-dependency-path: eml-client/yarn.lock
-
-      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
-        with:
-          toolchain: stable
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libnotmuch-dev \
-            libwebkit2gtk-4.1-dev
-
-      - name: Install frontend dependencies
-        working-directory: eml-client
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/install-frontend-dependencies
+      - uses: ./.github/actions/install-tauri-dependencies
 
       - name: Test Rust workspace
         run: cargo test
