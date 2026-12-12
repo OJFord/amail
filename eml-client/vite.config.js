@@ -31,4 +31,10 @@ export default defineConfig({
       "browser",
     ],
   },
+  test: {
+    environment: "jsdom",
+    setupFiles: [
+      "./src/test-setup.js",
+    ],
+  },
 })

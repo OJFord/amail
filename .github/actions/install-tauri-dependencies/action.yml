@@ -1,0 +1,28 @@
+name: Install Tauri dependencies
+description: Install the Rust toolchain and Tauri build dependencies
+
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
+      with:
+        toolchain: stable
+
+    - name: Install system dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+
+        sudo apt-get install -y \
+          libnotmuch-dev
+
+        # Tauri Linux prerequisites: https://v2.tauri.app/start/prerequisites/#linux
+        sudo apt-get install -y \
+          build-essential \
+          curl \
+          file \
+          libayatana-appindicator3-dev \
+          librsvg2-dev \
+          libssl-dev \
+          libwebkit2gtk-4.1-dev \
+          wget

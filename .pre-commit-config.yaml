@@ -16,13 +16,6 @@ repos:
 
   - repo: local
     hooks:
-      - id: cargo-test
-        name: Cargo test
-        language: system
-        entry: cargo test
-        files: ^.*\.rs
-        pass_filenames: false
-
       - id: cargo-fmt
         name: Cargo fmt
         language: system
