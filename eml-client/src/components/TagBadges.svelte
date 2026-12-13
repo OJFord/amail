@@ -25,12 +25,16 @@
     return `rgb(${n}, ${n}, ${n})`
   }
 
-  // prettier-ignore
-  const removeTag = (tag) => api.rmTag(query, tag)
-    .then(() => dispatch("tagsUpdated", {
-      tag,
-      action: "removed",
-    }))
+  const removeTag = (tag) => {
+    const removalQuery = query
+    // prettier-ignore
+    return api.rmTag(removalQuery, tag)
+      .then(() => dispatch("tagsUpdated", {
+        tag,
+        action: "removed",
+        query: removalQuery,
+      }))
+  }
 </script>
 
 <h3 class="tags">

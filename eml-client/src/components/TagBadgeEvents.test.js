@@ -59,6 +59,7 @@ describe.each([
       detail: {
         tag: "work",
         action: "removed",
+        query: "id:message-1",
       },
       remaining: [],
     },
@@ -66,6 +67,26 @@ describe.each([
       detail: {
         tag: "work",
         action: "added",
+        query: "id:message-1",
+      },
+      remaining: [
+        "work",
+      ],
+    },
+    {
+      detail: {
+        tag: "work",
+        action: "removed",
+        query: "id:message-2",
+      },
+      remaining: [
+        "work",
+      ],
+    },
+    {
+      detail: {
+        tag: "work",
+        action: "removed",
       },
       remaining: [
         "work",
@@ -124,4 +145,59 @@ describe.each([
         .toEqual(detail)
     },
   )
+
+  it("forwards a pending removal after switching messages without changing the new message", async () => {
+    const first = {
+      id: "message-1",
+      subject: "First",
+      timestamp: 1700000000,
+      from: [],
+      tags: [
+        "work",
+      ],
+    }
+    const second = {
+      ...first,
+      id: "message-2",
+      tags: [
+        "work",
+      ],
+    }
+    const onTagsUpdated = vi.fn()
+    const {
+      rerender,
+    } = render(Component, {
+      props: {
+        emlMeta: first,
+        $$events: {
+          tagsUpdated: onTagsUpdated,
+        },
+      },
+    })
+    await waitFor(() => expect(badge.events).not.toBeNull())
+    const pendingEvents = badge.events
+    await rerender({
+      emlMeta: second,
+    })
+
+    const detail = {
+      tag: "work",
+      action: "removed",
+      query: "id:message-1",
+    }
+    pendingEvents.tagsUpdated(
+      new CustomEvent("tagsUpdated", {
+        detail,
+      }),
+    )
+
+    expect(second.tags)
+      .toEqual([
+        "work",
+      ])
+    expect(onTagsUpdated)
+      .toHaveBeenCalledOnce()
+    expect(onTagsUpdated.mock.calls[0][0].detail)
+      .toEqual(detail)
+  })
 })

@@ -58,7 +58,10 @@
         tags={emlMeta.tags.filter((t) => !hideTags.has(t))}
         query={`id:${emlMeta.id}`}
         on:tagsUpdated={(event) => {
-          if (event.detail?.action == "removed") {
+          if (
+            event.detail?.action == "removed"
+            && event.detail.query == `id:${emlMeta.id}`
+          ) {
             emlMeta.tags = emlMeta.tags.filter(
               (tag) => tag != event.detail.tag,
             )
