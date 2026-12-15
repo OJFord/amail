@@ -75,6 +75,120 @@ describe("message list", () => {
       .toEqual([])
   })
 
+  it("removes a tag from a message", async () => {
+    api.rmTag.mockResolvedValue("tagsUpdated")
+    const onTagsUpdated = vi.fn()
+    const emlMeta = message()
+    render(EmlListItem, {
+      props: {
+        emlMeta,
+        hideTags: new Set(),
+        $$events: {
+          tagsUpdated: onTagsUpdated,
+        },
+      },
+    })
+
+    await fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove tag work",
+      }),
+    )
+
+    await waitFor(() => expect(api.rmTag)
+      .toHaveBeenCalledWith("id:message-1", "work"),
+    )
+    // prettier-ignore
+    await waitFor(() => expect(onTagsUpdated)
+      .toHaveBeenCalledTimes(1),
+    )
+    expect(onTagsUpdated.mock.calls[0][0].detail)
+      .toEqual({
+        tag: "work",
+        action: "removed",
+        query: "id:message-1",
+      })
+    // prettier-ignore
+    expect(emlMeta.tags)
+      .not.toContain("work")
+  })
+
+  it("removes a tag from an unselected row without selecting it", async () => {
+    api.listEml.mockResolvedValue([
+      {
+        Ok: message(),
+      },
+      {
+        Ok: message({
+          id: "message-2",
+          subject: "Another message",
+        }),
+      },
+    ])
+    api.rmTag.mockResolvedValue("tagsUpdated")
+    const onTagsUpdated = vi.fn()
+    render(EmlList, {
+      props: {
+        query: "tag:inbox",
+        $$events: {
+          tagsUpdated: onTagsUpdated,
+        },
+      },
+    })
+
+    const selectedRow = (await screen.findByText("Project update")).closest(
+      "a",
+    )
+    const unselectedRow = screen.getByText("Another message")
+      .closest("a")
+    await fireEvent.click(selectedRow)
+    expect(selectedRow.classList.contains("list-group-item-secondary"))
+      .toBe(
+        true,
+      )
+    expect(unselectedRow.classList.contains("list-group-item-secondary"))
+      .toBe(
+        false,
+      )
+
+    const click = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    })
+    await fireEvent(
+      within(unselectedRow)
+        .getByRole("button", {
+          name: "Remove tag work",
+        }),
+      click,
+    )
+
+    expect(click.defaultPrevented)
+      .toBe(true)
+    expect(selectedRow.classList.contains("list-group-item-secondary"))
+      .toBe(
+        true,
+      )
+    expect(unselectedRow.classList.contains("list-group-item-secondary"))
+      .toBe(
+        false,
+      )
+    expect(api.rmTag)
+      .toHaveBeenCalledOnce()
+    expect(api.rmTag)
+      .toHaveBeenCalledWith("id:message-2", "work")
+    // prettier-ignore
+    await waitFor(() => expect(onTagsUpdated)
+      .toHaveBeenCalledTimes(1),
+    )
+    expect(onTagsUpdated.mock.calls[0][0].detail)
+      .toEqual({
+        tag: "work",
+        action: "removed",
+        query: "id:message-2",
+      })
+  })
+
   it("summarizes recipients of sent messages, including groups", () => {
     render(EmlListItem, {
       props: {

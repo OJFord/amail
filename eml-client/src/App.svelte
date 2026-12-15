@@ -19,6 +19,9 @@
   } from "@fortawesome/free-solid-svg-icons"
 
   import * as api from "./api.js"
+  import {
+    specialTags,
+  } from "./special-tags.js"
   import Eml from "./components/Eml.svelte"
   import EmlList from "./components/EmlList.svelte"
   import EmlNewModal from "./components/EmlNewModal.svelte"
@@ -64,16 +67,10 @@
           })
         })
 
-        const specials = [
-          "inbox",
-          "unread",
-          "sent",
-          "spam",
-        ] // Ordered
-        specialQueries = specials.flatMap(
+        specialQueries = specialTags.flatMap(
           (n) => allTagQueries.find((e) => e.name == n) ?? [],
         )
-        tagQueries = allTagQueries.filter((t) => !specials.includes(t.name))
+        tagQueries = allTagQueries.filter((t) => !specialTags.includes(t.name))
       })
 
     const arraySetEqual = (a, b) => a.length == b.length && a.every((e) => b.indexOf(e) != -1)
@@ -186,6 +183,10 @@
           hideTags={new Set([
             (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
           ])}
+          on:tagsUpdated={() => {
+            refreshTagList()
+            refreshQuery()
+          }}
         />
       </Row>
     </Col>
