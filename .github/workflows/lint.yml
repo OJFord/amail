@@ -10,14 +10,14 @@ jobs:
   pre-commit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
 
       - name: Install rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/setup-python@v7.1.0
         with:
           check-latest: true
 
@@ -28,7 +28,7 @@ jobs:
         run: pre-commit install --install-hooks
 
       - name: Set up terraform
-        uses: OJFord/tenv-github-action@edaa7e549acbacd4d6fbf5abac73af87edee2210 # main
+        uses: OJFord/tenv-github-action@main
         with:
           tool_name: terraform
 

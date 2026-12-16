@@ -12,11 +12,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
 
-      - uses: ./.github/actions/install-frontend-dependencies
+      - uses: $/.github/actions/install-frontend-dependencies
 
       - name: Test frontend
         working-directory: eml-client
@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
 
-      - uses: ./.github/actions/install-frontend-dependencies
-      - uses: ./.github/actions/install-tauri-dependencies
+      - uses: $/.github/actions/install-frontend-dependencies
+      - uses: $/.github/actions/install-tauri-dependencies
 
       - name: Test Rust workspace
         run: cargo test
