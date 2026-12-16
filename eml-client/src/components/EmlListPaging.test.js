@@ -25,10 +25,8 @@ vi.mock("../api.js", async (importOriginal) => {
   return mockApi(await importOriginal())
 })
 
-const PAGE_SIZE = 25
-
 // n messages, newest first, one second apart, ending at `oldest`
-const messages = (n, oldest, prefix = "m") => Array.from(
+const messages = (n, oldest = 1000, prefix = "m") => Array.from(
   {
     length: n,
   },
@@ -43,159 +41,115 @@ const messages = (n, oldest, prefix = "m") => Array.from(
   }),
 )
 
+// Like the backend: newest first, at most 25, honouring an upper date bound
+const backend = (emls) => (query) => {
+  const before = Number(query.match(/date:\.\.@(\d+)/)?.[1] ?? Infinity)
+  return Promise.resolve(
+    emls.filter((e) => e.Ok.timestamp <= before)
+      .slice(0, 25),
+  )
+}
+
+const queries = () => api.listEml.mock.calls.map(([
+  query,
+]) => query)
+
+const renderList = (props = {}) => render(EmlList, {
+  props: {
+    query: "tag:inbox",
+    ...props,
+  },
+})
+
 beforeEach(() => {
   vi.resetAllMocks()
   setVisible(false)
 })
 
 describe("message list paging", () => {
-  it("loads older pages when scrolled to the bottom, until exhausted", async () => {
-    const first = messages(PAGE_SIZE, 1000, "a")
-    // Inclusive date bound repeats the oldest message of the previous page
-    const second = [
-      first.at(-1),
-      ...messages(3, 900, "b"),
-    ]
-    api.listEml.mockResolvedValueOnce(first)
-      .mockResolvedValueOnce(second)
+  it("loads older pages while the end is in view, until there are no more", async () => {
+    api.listEml.mockImplementation(backend(messages(60)))
+    renderList()
 
-    render(EmlList, {
-      props: {
-        query: "tag:inbox",
-      },
-    })
-
-    await screen.findByText("Subject a0")
-    expect(api.listEml)
-      .toHaveBeenCalledTimes(1)
-    expect(observedCount())
-      .toBe(1)
-
-    setVisible(true)
-
-    await screen.findByText("Subject b2")
-    expect(api.listEml)
-      .toHaveBeenLastCalledWith(
-        "(tag:inbox) and date:..@1000",
-      )
-    expect(screen.getAllByText(`Subject a${PAGE_SIZE - 1}`))
-      .toHaveLength(1)
-    // Short page: nothing more to load, so the sentinel is gone
-    await waitFor(() => expect(observedCount())
-      .toBe(0))
-    expect(api.listEml)
-      .toHaveBeenCalledTimes(2)
-  })
-
-  it("keeps loading while the bottom stays in view", async () => {
-    api.listEml
-      .mockResolvedValueOnce(messages(PAGE_SIZE, 1000, "a"))
-      .mockResolvedValueOnce(messages(PAGE_SIZE, 900, "b"))
-      .mockResolvedValueOnce(messages(2, 800, "c"))
-
-    render(EmlList, {
-      props: {
-        query: "tag:inbox",
-      },
-    })
-
-    await screen.findByText("Subject a0")
-    setVisible(true)
-
-    await screen.findByText("Subject c1")
-    expect(api.listEml.mock.calls.map(([
-      q,
-    ]) => q))
+    await screen.findByText("Subject m0")
+    expect(queries())
       .toEqual([
         "tag:inbox",
+      ])
+
+    setVisible(true)
+
+    await screen.findByText("Subject m59")
+    await waitFor(() => expect(observedCount())
+      .toBe(0))
+    expect(screen.getAllByText(/^Subject /))
+      .toHaveLength(60)
+    expect(queries())
+      .toEqual([
+        "tag:inbox",
+        "(tag:inbox) and date:..@1035",
+        "(tag:inbox) and date:..@1011",
         "(tag:inbox) and date:..@1000",
-        "(tag:inbox) and date:..@900",
       ])
   })
 
-  it("does not show a load sentinel for a short first page", async () => {
-    api.listEml.mockResolvedValueOnce(messages(3, 1000))
-
-    render(EmlList, {
-      props: {
-        query: "tag:inbox",
-      },
-    })
-
-    await screen.findByText("Subject m0")
-    expect(observedCount())
-      .toBe(0)
-  })
-
-  it("stops when a full page has nothing new", async () => {
-    const sameSecond = messages(PAGE_SIZE, 0)
-      .map((e) => ({
-        Ok: {
-          ...e.Ok,
-          timestamp: 1000,
-        },
-      }))
-    api.listEml
-      .mockResolvedValueOnce(sameSecond)
-      .mockResolvedValueOnce(sameSecond)
-
-    render(EmlList, {
-      props: {
-        query: "tag:inbox",
-      },
-    })
+  it("stops on a full page with nothing new", async () => {
+    api.listEml.mockImplementation(
+      backend(
+        messages(30)
+          .map((e) => ({
+            Ok: {
+              ...e.Ok,
+              timestamp: 1000,
+            },
+          })),
+      ),
+    )
+    renderList()
 
     await screen.findByText("Subject m0")
     setVisible(true)
 
     await waitFor(() => expect(observedCount())
       .toBe(0))
+    expect(screen.getAllByText(/^Subject /))
+      .toHaveLength(25)
     expect(api.listEml)
       .toHaveBeenCalledTimes(2)
   })
 
   it("keeps the loaded extent on refresh, but not on a new query", async () => {
-    const page1 = messages(PAGE_SIZE, 1000, "a")
-    const page2 = messages(3, 900, "b")
-    api.listEml.mockResolvedValueOnce(page1)
-      .mockResolvedValueOnce(page2)
-
+    api.listEml.mockImplementation(backend(messages(30)))
     const {
       rerender,
-    } = render(EmlList, {
-      props: {
-        query: "tag:inbox",
-        refresh: 0,
-      },
+    } = renderList({
+      refresh: 0,
     })
 
-    await screen.findByText("Subject a0")
+    await screen.findByText("Subject m0")
     setVisible(true)
-    await screen.findByText("Subject b2")
+    await screen.findByText("Subject m29")
+    setVisible(false)
 
-    api.listEml.mockReset()
-    api.listEml.mockResolvedValueOnce(page1)
-      .mockResolvedValueOnce(page2)
+    api.listEml.mockClear()
     await rerender({
       refresh: 1,
     })
     await waitFor(() => expect(api.listEml)
       .toHaveBeenCalledTimes(2))
-    expect(api.listEml)
-      .toHaveBeenLastCalledWith(
-        "(tag:inbox) and date:..@1000",
-      )
-    expect(screen.getByText("Subject b2"))
-      .toBeTruthy()
+    expect(screen.getAllByText(/^Subject /))
+      .toHaveLength(30)
 
-    setVisible(false)
-    api.listEml.mockReset()
-    api.listEml.mockResolvedValueOnce(messages(PAGE_SIZE, 1000, "s"))
+    api.listEml.mockClear()
     await rerender({
       query: "tag:sent",
     })
-    await screen.findByText("Subject s0")
-    expect(api.listEml)
-      .toHaveBeenCalledExactlyOnceWith("tag:sent")
+    await waitFor(() => expect(screen.getAllByText(/^Subject /))
+      .toHaveLength(25),
+    )
+    expect(queries())
+      .toEqual([
+        "tag:sent",
+      ])
   })
 })

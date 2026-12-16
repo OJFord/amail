@@ -31,16 +31,13 @@
 
   const dispatch = createEventDispatcher()
 
-  // Must match the backend's fixed result limit (notmuch-more/src/query.rs)
-  const PAGE_SIZE = 25
-
   let emls = $state(null)
   let done = $state(false)
   let generation = 0
 
-  // Fetch pages older than those `loaded` until there are at least `count`.
-  // The date bound is inclusive so as not to miss messages sharing a second,
-  // so drop any already loaded.
+  // Fetch pages older than those `loaded` until there are at least `count`, or
+  // no more. The date bound is inclusive so as not to miss messages sharing a
+  // second, so drop any already loaded; the end is a page with nothing new.
   const load = async (gen, loaded, count) => {
     let more
     do {
@@ -54,7 +51,7 @@
       const seen = new Set(loaded.map((e) => e.Ok?.id))
       const fresh = page.filter((e) => !(e.Ok && seen.has(e.Ok.id)))
       loaded = loaded.concat(fresh)
-      more = page.length == PAGE_SIZE && fresh.length > 0
+      more = fresh.length > 0
     } while (more && loaded.length < count)
     emls = loaded
     done = !more
