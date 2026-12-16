@@ -1,6 +1,7 @@
 <script>
   import {
     createEventDispatcher,
+    untrack,
   } from "svelte"
   import {
     ListGroup,
@@ -31,19 +32,55 @@
   const dispatch = createEventDispatcher()
 
   let emls = $state(null)
+  let done = $state(false)
+  let generation = 0
+
+  // Fetch pages older than those `loaded` until there are at least `count`, or
+  // no more. The date bound is inclusive so as not to miss messages sharing a
+  // second, so drop any already loaded; the end is a page with nothing new.
+  const load = async (gen, loaded, count) => {
+    let more
+    do {
+      const oldest = loaded.findLast((e) => e.Ok)?.Ok.timestamp
+      const page = await api.listEml(
+        oldest == null ? query : `(${query}) and date:..@${oldest}`,
+      )
+      if (gen != generation) {
+        // Discard result superseded by a newer query or refresh
+        return
+      }
+      const seen = new Set(loaded.map((e) => e.Ok?.id))
+      const fresh = page.filter((e) => !(e.Ok && seen.has(e.Ok.id)))
+      loaded = loaded.concat(fresh)
+      more = fresh.length > 0
+    } while (more && loaded.length < count)
+    emls = loaded
+    done = !more
+  }
+
+  let lastQuery
   $effect(() => {
     void refresh
-    let active = true
-    api.listEml(query)
-      .then((emlList) => {
-        if (active) {
-          emls = emlList
-        }
-      })
-    return () => {
-      active = false
-    }
+    // Refreshing the same query keeps as many messages as were loaded
+    const count = query == lastQuery ? untrack(() => emls?.length ?? 0) : 0
+    lastQuery = query
+    load(++generation, [], count)
   })
+
+  // Sentinel is re-created per page, and a new observer reports its initial
+  // visibility, so this keeps loading while the end of the list is in view.
+  const loadWhenVisible = (el) => {
+    const observer = new IntersectionObserver(([
+      entry,
+    ]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect()
+        load(generation, emls, 0)
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }
 </script>
 
 {#if emls == null}
@@ -84,6 +121,13 @@
       </ListGroupItem>
     {/each}
   </ListGroup>
+  {#if !done}
+    {#key emls.length}
+      <div {@attach loadWhenVisible} class="text-center p-2">
+        <Spinner primary size="sm" />
+      </div>
+    {/key}
+  {/if}
 {/if}
 
 <style scoped>
