@@ -33,8 +33,6 @@
 
   let emls = $state(null)
   let done = $state(false)
-  // Bumped by each new query or refresh, so that loads started before it
-  // (including those from scrolling) discard their now outdated results.
   let generation = 0
 
   // Fetch pages older than those `loaded` until there are at least `count`, or
@@ -48,6 +46,7 @@
         oldest == null ? query : `(${query}) and date:..@${oldest}`,
       )
       if (gen != generation) {
+        // Discard result superseded by a newer query or refresh
         return
       }
       const seen = new Set(loaded.map((e) => e.Ok?.id))
