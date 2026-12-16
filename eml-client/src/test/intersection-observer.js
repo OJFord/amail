@@ -2,23 +2,33 @@ import {
   vi,
 } from "vitest"
 
-// jsdom has no IntersectionObserver; tests drive visibility with `intersect`
+// jsdom has no IntersectionObserver; tests set whether observed elements are
+// visible, and like the real thing new observers report it initially.
 const observers = new Set()
+let visible = false
 
-export class MockIntersectionObserver {
-  constructor(callback, options) {
+const notify = (observer) => {
+  const entries = [
+    ...observer.elements,
+  ].map((target) => ({
+    target,
+    isIntersecting: visible,
+  }))
+  if (entries.length > 0) {
+    observer.callback(entries, observer)
+  }
+}
+
+class MockIntersectionObserver {
+  constructor(callback) {
     this.callback = callback
-    this.options = options
     this.elements = new Set()
     observers.add(this)
   }
 
   observe(el) {
     this.elements.add(el)
-  }
-
-  unobserve(el) {
-    this.elements.delete(el)
+    queueMicrotask(() => notify(this))
   }
 
   disconnect() {
@@ -27,18 +37,9 @@ export class MockIntersectionObserver {
   }
 }
 
-export const intersect = (isIntersecting = true) => {
-  for (const observer of observers) {
-    const entries = [
-      ...observer.elements,
-    ].map((target) => ({
-      target,
-      isIntersecting,
-    }))
-    if (entries.length > 0) {
-      observer.callback(entries, observer)
-    }
-  }
+export const setVisible = (isVisible) => {
+  visible = isVisible
+  observers.forEach(notify)
 }
 
 export const observedCount = () => [

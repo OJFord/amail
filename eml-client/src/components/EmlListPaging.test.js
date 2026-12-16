@@ -13,8 +13,8 @@ import {
 
 import * as api from "../api.js"
 import {
-  intersect,
   observedCount,
+  setVisible,
 } from "../test/intersection-observer.js"
 import EmlList from "./EmlList.svelte"
 
@@ -45,6 +45,7 @@ const messages = (n, oldest, prefix = "m") => Array.from(
 
 beforeEach(() => {
   vi.resetAllMocks()
+  setVisible(false)
 })
 
 describe("message list paging", () => {
@@ -70,7 +71,7 @@ describe("message list paging", () => {
     expect(observedCount())
       .toBe(1)
 
-    intersect()
+    setVisible(true)
 
     await screen.findByText("Subject b2")
     expect(api.listEml)
@@ -99,7 +100,7 @@ describe("message list paging", () => {
     })
 
     await screen.findByText("Subject a0")
-    intersect()
+    setVisible(true)
 
     await screen.findByText("Subject c1")
     expect(api.listEml.mock.calls.map(([
@@ -126,8 +127,8 @@ describe("message list paging", () => {
       .toBe(0)
   })
 
-  it("steps past a second holding a whole page of messages", async () => {
-    const sameSecond = (prefix) => messages(PAGE_SIZE, 0, prefix)
+  it("stops when a full page has nothing new", async () => {
+    const sameSecond = messages(PAGE_SIZE, 0)
       .map((e) => ({
         Ok: {
           ...e.Ok,
@@ -135,9 +136,8 @@ describe("message list paging", () => {
         },
       }))
     api.listEml
-      .mockResolvedValueOnce(sameSecond("a"))
-      .mockResolvedValueOnce(sameSecond("a"))
-      .mockResolvedValueOnce(messages(1, 500, "b"))
+      .mockResolvedValueOnce(sameSecond)
+      .mockResolvedValueOnce(sameSecond)
 
     render(EmlList, {
       props: {
@@ -145,12 +145,13 @@ describe("message list paging", () => {
       },
     })
 
-    await screen.findByText("Subject a0")
-    intersect()
+    await screen.findByText("Subject m0")
+    setVisible(true)
 
-    await screen.findByText("Subject b0")
+    await waitFor(() => expect(observedCount())
+      .toBe(0))
     expect(api.listEml)
-      .toHaveBeenLastCalledWith("(tag:inbox) and date:..@999")
+      .toHaveBeenCalledTimes(2)
   })
 
   it("keeps the loaded extent on refresh, but not on a new query", async () => {
@@ -169,7 +170,7 @@ describe("message list paging", () => {
     })
 
     await screen.findByText("Subject a0")
-    intersect()
+    setVisible(true)
     await screen.findByText("Subject b2")
 
     api.listEml.mockReset()
@@ -187,6 +188,7 @@ describe("message list paging", () => {
     expect(screen.getByText("Subject b2"))
       .toBeTruthy()
 
+    setVisible(false)
     api.listEml.mockReset()
     api.listEml.mockResolvedValueOnce(messages(PAGE_SIZE, 1000, "s"))
     await rerender({
