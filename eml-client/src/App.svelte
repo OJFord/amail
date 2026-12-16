@@ -43,6 +43,10 @@
   let tagModalOpen = $state(false)
   let tagSelected = $state()
 
+  let quietQueries = $derived.by(() => specialQueries.concat(tagQueries)
+    .map((t) => t.query),
+  )
+
   const markRead = (id) => api.rmTag(`id:${id}`, "unread")
     .then(dispatch)
 
@@ -148,11 +152,7 @@
     <Col xs="4" class="border-bottom h-100 d-flex flex-column">
       <Row style="margin: 0.3rem">
         <Col>
-          <Search
-            bind:querySelected
-            quietQueries={specialQueries.concat(tagQueries)
-              .map((t) => t.query)}
-          />
+          <Search bind:querySelected {quietQueries} />
         </Col>
 
         <Col xs="2">
@@ -182,6 +182,7 @@
           bind:emlSelected
           hideTags={new Set([
             (tagQueries.find((t) => t.query == querySelected) ?? {}).name,
+            ...(quietQueries.includes(querySelected) ? specialTags : []),
           ])}
           on:tagsUpdated={() => {
             refreshTagList()

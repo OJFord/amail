@@ -35,10 +35,6 @@
       ? `${recipients[0]} & ${recipients.length - 1} others`
       : recipients[0]
   }
-
-  $effect(() => {
-    hideTags.add("unread")
-  })
 </script>
 
 <div>
