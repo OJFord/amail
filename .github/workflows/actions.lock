@@ -9,7 +9,7 @@ workflows:
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
         - 'actions/upload-artifact@v7.0.2'
     '.github/workflows/lint.yml':
-        - 'actions-rust-lang/setup-rust-toolchain@v2.0.1'
+        - 'actions-rust-lang/setup-rust-toolchain@v2.0.2'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
         - 'ojford/tenv-github-action@main'
@@ -25,9 +25,9 @@ dependencies:
         repo_id: 482610590
         uses:
             - 'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0'
-    'actions-rust-lang/setup-rust-toolchain@v2.0.1':
-        ref: 'v2.0.1'
-        commit: 'sha1-a188e68d0fd2bd36ad51dccb2b07ba6e75105f30'
+    'actions-rust-lang/setup-rust-toolchain@v2.0.2':
+        ref: 'v2.0.2'
+        commit: 'sha1-3f76200202540b8520e0c156f4476e06c333d410'
         owner_id: 103899579
         repo_id: 482610590
         uses:
