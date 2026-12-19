@@ -22,7 +22,7 @@
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-svelte": "^3.24.1",
     "ical.js": "^2.2.1",
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "prettier": "^3.10.2",
     "prettier-plugin-svelte": "^4.2.0",
     "sass": "^1.109.0",
